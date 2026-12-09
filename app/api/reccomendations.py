@@ -5,7 +5,7 @@ from app.database import get_db, User, Movie, Rating
 from app.ml.recommender import MovieRecommender
 import logging
 
-router = APIRouter(prefix="/api/recommendations", tags=["recommendations"])
+router = APIRouter(prefix="/api/recommendations", tags=["recommendations"])\
 logger = logging.getLogger(__name__)
 
 # Initialize recommender (loads model once)
@@ -116,7 +116,7 @@ def get_similar_movies(
 
     # Find movies with same genres
     genres = movie.genres.split("|")
-    
+                            
     similar = []
     for genre in genres:
         genre_movies = db.query(Movie)\
@@ -187,4 +187,5 @@ def get_popular_fallback(n: int, db: Session):
         "count": len(recommendations),
         "model": "popular_fallback"  # Tells frontend it's using fallback
     }
-    
+
+

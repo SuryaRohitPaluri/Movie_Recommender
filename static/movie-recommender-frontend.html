@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Recommender</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #eee;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #f39c12, #e74c3c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #aaa;
+        }
+
+        /* User Section */
+        .user-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .user-section input {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background: #222;
+            color: #eee;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            background: linear-gradient(135deg, #f39c12, #e74c3c);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .current-user {
+            background: rgba(243, 156, 18, 0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #333;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            color: #888;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            color: #f39c12;
+            border-bottom-color: #f39c12;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Search bar */
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-bar input, .search-bar select {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background: #222;
+            color: #eee;
+        }
+
+        .search-bar input {
+            flex: 1;
+        }
+
+        /* Movie Grid */
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+        }
+
+        .movie-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 18px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .movie-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            border-color: #f39c12;
+        }
+
+        .movie-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+
+        .movie-year {
+            color: #888;
+            font-size: 13px;
+        }
+
+        .movie-genres {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 10px 0;
+        }
+
+        .genre-tag {
+            background: rgba(243, 156, 18, 0.2);
+            color: #f39c12;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+
+        .movie-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .predicted-rating {
+            color: #2ecc71;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .rating-stars {
+            display: flex;
+            gap: 4px;
+        }
+
+        .star {
+            cursor: pointer;
+            font-size: 18px;
+            color: #444;
+            transition: color 0.15s;
+        }
+
+        .star.filled {
+            color: #f39c12;
+        }
+
+        .star:hover {
+            color: #f39c12;
+        }
+
+        /* Loading and empty states */
+        .loading, .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #888;
+        }
+
+        .spinner {
+            border: 3px solid #333;
+            border-top: 3px solid #f39c12;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #2ecc71;
+            color: white;
+            padding: 14px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast.error {
+            background: #e74c3c;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .badge.ml {
+            background: rgba(46, 204, 113, 0.2);
+            color: #2ecc71;
+        }
+
+        .badge.fallback {
+            background: rgba(241, 196, 15, 0.2);
+            color: #f1c40f;
+        }
+
+        .genre-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .genre-pill {
+            padding: 6px 16px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid #444;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .genre-pill.active {
+            background: #f39c12;
+            color: #1a1a2e;
+            border-color: #f39c12;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎬 Movie Recommender</h1>
+            <p>ML-powered movie recommendations</p>
+        </header>
+
+        <!-- User Section -->
+        <div class="user-section" id="userSection">
+            <input type="text" id="usernameInput" placeholder="Enter username to login/create user">
+            <button onclick="loginOrCreateUser()">Login / Create</button>
+            <div id="currentUserBadge"></div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab active" data-tab="browse" onclick="switchTab('browse')">Browse Movies</div>
+            <div class="tab" data-tab="recommendations" onclick="switchTab('recommendations')">My Recommendations</div>
+            <div class="tab" data-tab="popular" onclick="switchTab('popular')">Popular</div>
+            <div class="tab" data-tab="myratings" onclick="switchTab('myratings')">My Ratings</div>
+        </div>
+
+        <!-- Browse Tab -->
+        <div class="tab-content active" id="browse-tab">
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="Search movies by title..." onkeyup="debounceSearch()">
+                <select id="genreFilter" onchange="loadMovies()">
+                    <option value="">All Genres</option>
+                </select>
+            </div>
+            <div class="movie-grid" id="movieGrid">
+                <div class="loading"><div class="spinner"></div>Loading movies...</div>
+            </div>
+        </div>
+
+        <!-- Recommendations Tab -->
+        <div class="tab-content" id="recommendations-tab">
+            <div id="recommendationsGrid" class="movie-grid">
+                <div class="empty-state">Login first to see your recommendations</div>
+            </div>
+        </div>
+
+        <!-- Popular Tab -->
+        <div class="tab-content" id="popular-tab">
+            <div id="popularGrid" class="movie-grid">
+                <div class="loading"><div class="spinner"></div>Loading popular movies...</div>
+            </div>
+        </div>
+
+        <!-- My Ratings Tab -->
+        <div class="tab-content" id="myratings-tab">
+            <div id="myRatingsGrid" class="movie-grid">
+                <div class="empty-state">Login first to see your ratings</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_BASE = '';  // Same origin
+        let currentUser = null;
+        let searchTimeout = null;
+
+        // ─────────────────────────────────
+        // USER MANAGEMENT
+        // ─────────────────────────────────
+        async function loginOrCreateUser() {
+            const username = document.getElementById('usernameInput').value.trim();
+            if (!username) {
+                showToast('Please enter a username', true);
+                return;
+            }
+
+            try {
+                // Try to get existing user first
+                let response = await fetch(`${API_BASE}/api/users/by-username/${username}`);
+                
+                if (response.ok) {
+                    currentUser = await response.json();
+                } else {
+                    // Create new user
+                    response = await fetch(`${API_BASE}/api/users/`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: username,
+                            email: `${username}@example.com`
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const err = await response.json();
+                        throw new Error(err.detail || 'Failed to create user');
+                    }
+                    currentUser = await response.json();
+                }
+
+                showToast(`Welcome, ${currentUser.username}!`);
+                updateUserBadge();
+                loadMovies();
+
+            } catch (error) {
+                showToast(error.message, true);
+            }
+        }
+
+        function updateUserBadge() {
+            const badge = document.getElementById('currentUserBadge');
+            if (currentUser) {
+                badge.innerHTML = `<span class="current-user">👤 ${currentUser.username} (ID: ${currentUser.id})</span>`;
+            } else {
+                badge.innerHTML = '';
+            }
+        }
+
+        function requireLogin() {
+            if (!currentUser) {
+                showToast('Please login first', true);
+                return false;
+            }
+            return true;
+        }
+
+        // ─────────────────────────────────
+        // TABS
+        // ─────────────────────────────────
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+
+            document.querySelector(`.tab[data-tab="${tabName}"]`).classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+
+            if (tabName === 'recommendations') loadRecommendations();
+            if (tabName === 'popular') loadPopularMovies();
+            if (tabName === 'myratings') loadMyRatings();
+        }
+
+        // ─────────────────────────────────
+        // BROWSE MOVIES
+        // ─────────────────────────────────
+        async function loadGenres() {
+            try {
+                const response = await fetch(`${API_BASE}/api/movies/genres/all`);
+                const data = await response.json();
+                
+                const select = document.getElementById('genreFilter');
+                data.genres.forEach(genre => {
+                    if (genre && genre !== '(no genres listed)') {
+                        const option = document.createElement('option');
+                        option.value = genre;
+                        option.textContent = genre;
+                        select.appendChild(option);
+                    }
+                });
+            } catch (error) {
+                console.error('Failed to load genres:', error);
+            }
+        }
+
+        function debounceSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(loadMovies, 400);
+        }
+
+        async function loadMovies() {
+            const grid = document.getElementById('movieGrid');
+            grid.innerHTML = '<div class="loading"><div class="spinner"></div>Loading movies...</div>';
+
+            const search = document.getElementById('searchInput').value;
+            const genre = document.getElementById('genreFilter').value;
+
+            try {
+                let url = `${API_BASE}/api/movies/?limit=24`;
+                if (search) url += `&search=${encodeURIComponent(search)}`;
+                if (genre) url += `&genre=${encodeURIComponent(genre)}`;
+
+                const response = await fetch(url);
+                const movies = await response.json();
+
+                if (movies.length === 0) {
+                    grid.innerHTML = '<div class="empty-state">No movies found</div>';
+                    return;
+                }
+
+                grid.innerHTML = movies.map(movie => renderMovieCard(movie)).join('');
+                attachRatingHandlers();
+
+            } catch (error) {
+                grid.innerHTML = `<div class="empty-state">Failed to load movies: ${error.message}</div>`;
+            }
+        }
+
+        // ─────────────────────────────────
+        // RECOMMENDATIONS
+        // ─────────────────────────────────
+        async function loadRecommendations() {
+            const grid = document.getElementById('recommendationsGrid');
+            
+            if (!requireLogin()) {
+                grid.innerHTML = '<div class="empty-state">Login first to see your recommendations</div>';
+                return;
+            }
+
+            grid.innerHTML = '<div class="loading"><div class="spinner"></div>Generating recommendations...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/recommendations/user/${currentUser.id}?n=12`);
+                const data = await response.json();
+
+                if (!data.recommendations || data.recommendations.length === 0) {
+                    grid.innerHTML = '<div class="empty-state">No recommendations yet. Rate some movies first!</div>';
+                    return;
+                }
+
+                const modelBadge = data.model === 'popular_fallback' 
+                    ? '<span class="badge fallback">Popularity-based</span>' 
+                    : '<span class="badge ml">ML-Powered</span>';
+
+                grid.innerHTML = `<div style="grid-column: 1/-1; margin-bottom: 10px;">Recommendations for you ${modelBadge}</div>` +
+                    data.recommendations.map(rec => renderMovieCard({
+                        id: rec.movie_id,
+                        title: rec.title,
+                        genres: rec.genres,
+                        predicted_rating: rec.predicted_rating
+                    })).join('');
+                
+                attachRatingHandlers();
+
+            } catch (error) {
+                grid.innerHTML = `<div class="empty-state">Failed to load recommendations: ${error.message}</div>`;
+            }
+        }
+
+        // ─────────────────────────────────
+        // POPULAR MOVIES
+        // ─────────────────────────────────
+        async function loadPopularMovies() {
+            const grid = document.getElementById('popularGrid');
+            grid.innerHTML = '<div class="loading"><div class="spinner"></div>Loading popular movies...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/movies/popular/top?limit=20`);
+                const movies = await response.json();
+
+                if (movies.length === 0) {
+                    grid.innerHTML = '<div class="empty-state">No popular movies found</div>';
+                    return;
+                }
+
+                grid.innerHTML = movies.map(movie => renderMovieCard({
+                    id: movie.id,
+                    title: movie.title,
+                    genres: movie.genres,
+                    year: movie.year,
+                    average_rating: movie.average_rating,
+                    rating_count: movie.rating_count
+                })).join('');
+
+                attachRatingHandlers();
+
+            } catch (error) {
+                grid.innerHTML = `<div class="empty-state">Failed to load: ${error.message}</div>`;
+            }
+        }
+
+        // ─────────────────────────────────
+        // MY RATINGS
+        // ─────────────────────────────────
+        async function loadMyRatings() {
+            const grid = document.getElementById('myRatingsGrid');
+            
+            if (!requireLogin()) {
+                grid.innerHTML = '<div class="empty-state">Login first to see your ratings</div>';
+                return;
+            }
+
+            grid.innerHTML = '<div class="loading"><div class="spinner"></div>Loading your ratings...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/ratings/user/${currentUser.id}`);
+                const ratings = await response.json();
+
+                if (ratings.length === 0) {
+                    grid.innerHTML = '<div class="empty-state">You haven\'t rated any movies yet. Go browse and rate some!</div>';
+                    return;
+                }
+
+                // Fetch movie details for each rating
+                const movieCards = await Promise.all(ratings.map(async (rating) => {
+                    const movieRes = await fetch(`${API_BASE}/api/movies/${rating.movie_id}`);
+                    const movie = await movieRes.json();
+                    return renderMovieCard({
+                        id: movie.id,
+                        title: movie.title,
+                        genres: movie.genres,
+                        year: movie.year,
+                        userRating: rating.rating
+                    });
+                }));
+
+                grid.innerHTML = movieCards.join('');
+                attachRatingHandlers();
+
+            } catch (error) {
+                grid.innerHTML = `<div class="empty-state">Failed to load ratings: ${error.message}</div>`;
+            }
+        }
+
+        // ─────────────────────────────────
+        // RENDER MOVIE CARD
+        // ─────────────────────────────────
+        function renderMovieCard(movie) {
+            const genres = (movie.genres || '').split('|').filter(g => g && g !== '(no genres listed)');
+            const genreTags = genres.slice(0, 3).map(g => `<span class="genre-tag">${g}</span>`).join('');
+
+            let metaInfo = '';
+            if (movie.predicted_rating) {
+                metaInfo = `<span class="predicted-rating">⭐ Predicted: ${movie.predicted_rating.toFixed(1)}</span>`;
+            } else if (movie.average_rating) {
+                metaInfo = `<span class="predicted-rating">⭐ ${movie.average_rating} (${movie.rating_count} ratings)</span>`;
+            }
+
+            const userRating = movie.userRating || 0;
+            const stars = [1, 2, 3, 4, 5].map(i => 
+                `<span class="star ${i <= userRating ? 'filled' : ''}" data-movie-id="${movie.id}" data-value="${i}">★</span>`
+            ).join('');
+
+            return `
+                <div class="movie-card">
+                    <div class="movie-title">${movie.title}</div>
+                    <div class="movie-year">${movie.year || ''}</div>
+                    <div class="movie-genres">${genreTags}</div>
+                    <div class="movie-meta">
+                        ${metaInfo}
+                        <div class="rating-stars">${stars}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ─────────────────────────────────
+        // RATING HANDLERS
+        // ─────────────────────────────────
+        function attachRatingHandlers() {
+            document.querySelectorAll('.star').forEach(star => {
+                star.addEventListener('click', async (e) => {
+                    if (!requireLogin()) return;
+
+                    const movieId = e.target.dataset.movieId;
+                    const value = e.target.dataset.value;
+
+                    await submitRating(movieId, value);
+                });
+            });
+        }
+
+        async function submitRating(movieId, rating) {
+            try {
+                const response = await fetch(`${API_BASE}/api/ratings/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: currentUser.id,
+                        movie_id: parseInt(movieId),
+                        rating: parseFloat(rating)
+                    })
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || 'Failed to submit rating');
+                }
+
+                showToast(`Rated ${rating} stars!`);
+
+            } catch (error) {
+                showToast(error.message, true);
+            }
+        }
+
+        // ─────────────────────────────────
+        // TOAST NOTIFICATIONS
+        // ─────────────────────────────────
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast' + (isError ? ' error' : '');
+            
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // ─────────────────────────────────
+        // INITIALIZE
+        // ─────────────────────────────────
+        window.addEventListener('DOMContentLoaded', () => {
+            loadGenres();
+            loadMovies();
+        });
+    </script>
+</body>
+</html>

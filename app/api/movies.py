@@ -49,6 +49,7 @@ def get_movies(
     movies = query.offset(skip).limit(limit).all()
     return movies
 
+
 # GET single movie by ID
 @router.get("/{movie_id}", response_model=MovieResponse)
 def get_movie(movie_id: int, db: Session = Depends(get_db)):
@@ -57,6 +58,7 @@ def get_movie(movie_id: int, db: Session = Depends(get_db)):
     if not movie:
         raise HTTPException(status_code=404, detail="Movie not found")
     return movie
+
 
 # GET all available genres
 @router.get("/genres/all")
@@ -71,6 +73,7 @@ def get_genres(db: Session = Depends(get_db)):
             genres.add(genre)
     
     return {"genres": sorted(list(genres))}
+
 
 # GET popular movies (most rated)
 @router.get("/popular/top")
@@ -103,4 +106,5 @@ def get_popular_movies(
         })
 
     return result
-   
+ 
+
